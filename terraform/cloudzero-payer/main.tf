@@ -263,6 +263,14 @@ resource "aws_iam_role_policy" "CloudZero" {
             "arn:aws:iam::aws:policy/ComputeOptimizerReadOnlyAccess",
             "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
           ]
+        },
+        {
+          "Sid" : "CZTier2AccessReview20261220",
+          "Effect" : "Allow",
+          "Action" : [
+            "iam:GetAccountAuthorizationDetails"
+          ],
+          "Resource" : "*"
         }
       ]
     })

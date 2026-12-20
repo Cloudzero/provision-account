@@ -80,6 +80,7 @@ S3 CUR bucket access is included for management accounts only.
 - CloudWatch metrics
 - CloudFormation read access
 - IAM self-inspection (scoped to `role/cloudzero/*` — allows CloudZero to read its own role and attached policies for transparency)
+- IAM access review (`iam:GetAccountAuthorizationDetails` on `*` — the review of access permissions to ensure CloudZero can operate correctly within your AWS environment)
 
 ### Managed policies
 

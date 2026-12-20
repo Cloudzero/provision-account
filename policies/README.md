@@ -26,7 +26,7 @@ Statements are organized by purpose, signaled by Sid prefix:
 
 - `CZTier0*` — cost and usage data ingestion (CUR bucket, billing, reserved instances, savings plans).
 - `CZTier1*` — cost optimization signals (Compute Optimizer, Cost Optimization Hub, Trusted Advisor, Health, pricing, organizations and tagging metadata, Container Insights logs).
-- `CZTier2*` — operational visibility (CloudTrail, CloudWatch metrics, service quotas, CloudFormation, IAM self-inspection).
+- `CZTier2*` — operational visibility (CloudTrail, CloudWatch metrics, service quotas, CloudFormation, IAM self-inspection, IAM access review).
 
 The prefix helps engineers navigate the policy. Every statement is part of what CloudZero uses in production.
 

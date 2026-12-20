@@ -325,6 +325,15 @@ data "aws_iam_policy_document" "cloudzero" {
       "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
     ]
   }
+
+  statement {
+    sid    = "CZTier2AccessReview20261220"
+    effect = "Allow"
+    actions = [
+      "iam:GetAccountAuthorizationDetails",
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "cloudzero" {
