@@ -37,15 +37,10 @@ See the [cloudzero-aws README](cloudzero-aws/README.md) for full documentation, 
 
 After `terraform apply`, complete the connection in the CloudZero UI by entering the role ARN output at **Organization > Onboard Accounts > Manual**.
 
-## Deprecated Modules
+## Permission Parity with CloudFormation
 
-The following modules are deprecated and should not be used for new deployments:
+The `cloudzero-aws` module gives the CloudZero role the same permissions as the CloudFormation templates in `services/account_type/`. CI enforces this with `make test-policy-parity`. See [policies/README.md](../policies/README.md#parity-check).
 
-- [`cloudzero-payer`](cloudzero-payer/) — use `cloudzero-aws` with `cur_bucket_name` or `create_cur` instead
-- [`cloudzero-resource`](cloudzero-resource/) — use `cloudzero-aws` without CUR settings instead
+## Removed Modules
 
-## Getting Support
-
-If you have questions or want to report an issue, feel free to open an issue or write to us at support@cloudzero.com.
-
-For the fastest onboarding experience, consider using the automated CloudFormation connection process via the [CloudZero web application](https://app.cloudzero.com).
+The `cloudzero-payer` and `cloudzero-resource` modules were removed in release 1.0.102. Use `cloudzero-aws` for all account types. To migrate, follow [Migration from the Removed Modules](cloudzero-aws/README.md#migration-from-the-removed-modules).

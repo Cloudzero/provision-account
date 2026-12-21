@@ -70,7 +70,12 @@ lint: lint-all-templates lint-sam-apps
 
 
 .PHONY: test
-test: test-sam-apps
+test: test-sam-apps test-policy-parity
+
+
+.PHONY: test-policy-parity                                                              ## Checks that Terraform (cloudzero-aws), CloudFormation and policies/*.json grant the same IAM permissions
+test-policy-parity:
+	pytest tests -q
 
 
 .PHONY: lint-all-templates

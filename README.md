@@ -31,6 +31,7 @@ CloudZero analyzes your AWS usage to:
 | **Resource Discovery** | Organizations, Resource Groups, Resource Explorer, Tagging API | Map resources to teams, applications, and cost centers | Resource tags, account structure, organizational hierarchy |
 | **Activity Monitoring** | CloudTrail, Health API, CloudWatch Metrics, Auto Scaling | Track resource lifecycle, usage patterns, and scaling behavior | API activity logs, health events, metric data, scaling configurations |
 | **Infrastructure Configuration** | CloudFormation, Service Quotas | Understand resource relationships and service limits | Stack information, resource dependencies, quota usage |
+| **Access Review** | IAM (`iam:GetAccountAuthorizationDetails`) | Review access permissions to ensure CloudZero can operate correctly within your AWS environment | Account-wide: IAM users, groups and roles; group memberships; inline policy documents; managed policies with every policy version; permission boundaries; tags; role trust policies; instance profiles; and role last-used data. No credentials, passwords, or access keys |
 | **Optimization Recommendations** | AWS Cost Optimization Hub, Trusted Advisor, AWS Health | Surface AWS-native cost and performance recommendations | Optimization suggestions, Trusted Advisor checks, service health events |
 
 ### Data Access Scope
@@ -58,7 +59,8 @@ Where permissions reach beyond what's in the CUR, each one exists for a specific
 | **CloudTrail** (`cloudtrail:Describe/Get/List/LookupEvents`) | Read-only API activity events (who made which API call, when) | When a cost shifts unexpectedly, CloudTrail answers "what changed and who changed it." Metadata about API calls — not the data those calls returned. |
 | **Service Quotas** (`servicequotas`) | Current service limits and applied-quota values | Approaching a quota can change cost shape (e.g., scaling behavior). Account configuration metadata. |
 | **CloudFormation** (`cloudformation:Describe/Get/List`) | Stack composition and which resources belong to which stack | Enables stack-level cost rollups and dependency mapping; CUR records per-resource cost but not stack grouping. |
-| **IAM self-inspection** (`iam:GetRole`, `iam:GetRolePolicy`, `iam:ListAttachedRolePolicies`, `iam:ListRolePolicies`, `iam:ListRoleTags`, `iam:SimulatePrincipalPolicy` scoped to `role/cloudzero/*`; `iam:GetPolicy`, `iam:GetPolicyVersion` scoped to the four AWS managed policies CloudZero attaches) | CloudZero's own cross-account role and the policy documents attached to it | Transparency: CloudZero can show you exactly what access has been granted, which managed policies are attached, and the contents of those specific policies. Useful during audits and permission reviews. Role actions are scoped to `role/cloudzero/*`; `iam:GetPolicy`/`GetPolicyVersion` is scoped to exactly `AWSBillingReadOnlyAccess`, `CloudWatchReadOnlyAccess`, `ComputeOptimizerReadOnlyAccess`, and `ViewOnlyAccess` — no access to any other policy documents in your account. |
+| **IAM self-inspection** (`iam:GetRole`, `iam:GetRolePolicy`, `iam:ListAttachedRolePolicies`, `iam:ListRolePolicies`, `iam:ListRoleTags`, `iam:SimulatePrincipalPolicy` scoped to `role/cloudzero/*`; `iam:GetPolicy`, `iam:GetPolicyVersion` scoped to the four AWS managed policies CloudZero attaches) | CloudZero's own cross-account role and the policy documents attached to it | Transparency: CloudZero can show you exactly what access has been granted, which managed policies are attached, and the contents of those specific policies. Useful during audits and permission reviews. Role actions are scoped to `role/cloudzero/*`; `iam:GetPolicy`/`GetPolicyVersion` is scoped to exactly `AWSBillingReadOnlyAccess`, `CloudWatchReadOnlyAccess`, `ComputeOptimizerReadOnlyAccess`, and `ViewOnlyAccess`. |
+| **Access review** (`iam:GetAccountAuthorizationDetails`, `Resource: "*"`) | Account-wide: IAM users, groups and roles; group memberships; inline policy documents; managed policies with every policy version; permission boundaries; tags; role trust policies; instance profiles; and role last-used data. No credentials, passwords, or access keys. | The review of access permissions to ensure CloudZero can operate correctly within your AWS environment. AWS does not support resource-level scoping for this action, so it is granted on `*` in its own `CZTier2AccessReview*` statement. |
 
 ### AWS Managed Policies Used
 
@@ -96,6 +98,7 @@ Member accounts in your AWS Organization that own and run resources. These accou
 - **Read-Only Access**: All permissions are strictly read-only. CloudZero cannot create, modify, or delete any AWS resources
 - **Cross-Account IAM Roles**: Uses AWS best practice cross-account roles with external ID for secure, auditable access
 - **Transparent Self-Inspection**: CloudZero reads its own role and attached policies so you can see exactly what access has been granted — useful during audits and permission reviews
+- **Access Review**: CloudZero reads the account's IAM authorization details (`iam:GetAccountAuthorizationDetails`) to review access permissions and ensure CloudZero can operate correctly within your AWS environment
 - **No Direct Access**: No SSH keys, API keys, or direct instance access required
 - **Encryption**: All data is encrypted in transit (TLS) and at rest
 - **Compliance**: CloudZero is SOC 2 Type II certified
@@ -112,8 +115,9 @@ This repository provides two deployment methods:
    - Creates IAM roles and policies automatically
    - Supports nested stacks for different account types
 
-2. **Terraform Modules**: Located in `terraform/` directory
+2. **Terraform Module**: `terraform/cloudzero-aws`
    - Infrastructure-as-code deployment
+   - Gives the role the same permissions as the CloudFormation templates (checked in CI)
    - Version-controlled IAM configuration
    - Suitable for organizations using Terraform
 
