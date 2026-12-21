@@ -1,6 +1,10 @@
 {
     "policies": [
         {
+            "arn": "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess",
+            "name": "CloudWatchReadOnlyAccess"
+        },
+        {
             "arn": "arn:aws:iam::aws:policy/ComputeOptimizerReadOnlyAccess",
             "name": "ComputeOptimizerReadOnlyAccess"
         },

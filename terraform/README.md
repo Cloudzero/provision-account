@@ -37,6 +37,10 @@ See the [cloudzero-aws README](cloudzero-aws/README.md) for full documentation, 
 
 After `terraform apply`, complete the connection in the CloudZero UI by entering the role ARN output at **Organization > Onboard Accounts > Manual**.
 
+## Permission Parity with CloudFormation
+
+The `cloudzero-aws` module gives the CloudZero role the same permissions as the CloudFormation templates in `services/account_type/`. CI enforces this with `make test-policy-parity`. See [policies/README.md](../policies/README.md#parity-check).
+
 ## Deprecated Modules
 
 The following modules are deprecated and should not be used for new deployments:

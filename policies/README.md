@@ -10,7 +10,9 @@ This folder holds the canonical IAM permission documents CloudZero uses to read 
 | `resource_owner.json` | Inline permissions for the role in a linked/resource-owner account. |
 | `managed.json` | The AWS managed policies attached alongside the inline policy. |
 
-The permission sets in `master_payer.json` and `resource_owner.json` are mirrored in the deployable templates under `services/account_type/*.yaml` (CloudFormation) and `terraform/cloudzero-*/main.tf` (Terraform). **The JSON here is the source of truth** — any change must be propagated to all three formats.
+The permission sets in `master_payer.json` and `resource_owner.json` are mirrored in the deployable templates under `services/account_type/*.yaml` (CloudFormation) and `terraform/cloudzero-aws/main.tf` (Terraform). **The JSON here is the source of truth** — any change must be propagated to all three formats. CloudFormation and Terraform are equally supported ways to provision, so both must give the role the same permissions.
+
+`make test-policy-parity` (part of `make test`, run in CI on every pull request) fails when these files disagree. See [Parity check](#parity-check).
 
 ## Philosophy
 
@@ -43,13 +45,32 @@ The prefix helps engineers navigate the policy. Every statement is part of what 
 2. Add it alphabetically within the chosen statement.
 3. If the statement's action set changed, update its `Sid` date.
 4. Propagate the identical change to:
-   - `services/account_type/master_payer.yaml` and `resource_owner.yaml`
-   - `terraform/cloudzero-payer/main.tf` and `cloudzero-resource/main.tf`
-5. Prefer scoping to CloudZero-relevant resources where AWS supports resource-level permissions. When the action only works with `Resource: "*"` and the managed policy layer already grants it, consider whether the inline addition is necessary at all.
+   - CloudFormation: `services/account_type/master_payer.yaml` and `resource_owner.yaml`
+   - Terraform: `terraform/cloudzero-aws/main.tf`
+5. Run `make test-policy-parity` and fix any difference it reports.
+6. Prefer scoping to CloudZero-relevant resources where AWS supports resource-level permissions. When the action only works with `Resource: "*"` and the managed policy layer already grants it, consider whether the inline addition is necessary at all.
 
 ## Removing a permission
 
 Before removing: confirm no CloudZero service path depends on it. Removals should bump the enclosing statement's `Sid` date.
+
+## Parity check
+
+`tests/test_policy_parity.py` runs as `make test-policy-parity` and as part of `make test` in CI. It checks that:
+
+| Check | Compares |
+|---|---|
+| Statements | Terraform `cloudzero-aws` and the CloudFormation templates have the same Sids, and each Sid has the same `Effect`, `Action` and `Resource`. The Terraform payer case (`cur_bucket_name` or `create_cur` set) is compared with `master_payer.yaml`; the member case with `resource_owner.yaml`. |
+| Managed policies | Terraform `cloudzero-aws` attaches the same AWS managed policies as the CloudFormation templates, and `managed.json` lists the same policies. |
+| Documentation | `master_payer.json` and `resource_owner.json` have the same Sids, `Effect` and `Action` as the CloudFormation templates. |
+| Self-inspection | `CZTier2SelfInspectionPolicies*` is scoped to exactly the attached managed policies, in both CloudFormation and Terraform. |
+
+Two statements build their `Resource` differently by design, so the check compares only their `Effect` and `Action`:
+
+- `CZTier0BillingBucket*`: see the next section.
+- `CZTier2SelfInspection*`: CloudFormation uses `arn:aws:iam::*:role/cloudzero/*`; Terraform uses the current account ID and `var.role_path`. Both resolve to the CloudZero role in the same account.
+
+The deprecated Terraform modules `cloudzero-payer` and `cloudzero-resource` are not checked.
 
 ## CUR bucket Sid expansion at deploy time
 
