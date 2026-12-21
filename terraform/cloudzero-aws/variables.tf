@@ -81,7 +81,7 @@ variable "role_name" {
 variable "role_path" {
   type        = string
   default     = "/cloudzero/"
-  description = "IAM role path. Must begin and end with '/'. Self-inspection permissions are derived from this path."
+  description = "IAM role path. Must begin and end with '/'. Keep the default '/cloudzero/': the self-inspection permissions are scoped to role/cloudzero/*, the same as the CloudFormation templates."
 
   validation {
     condition     = can(regex("^/.*/$", var.role_path))

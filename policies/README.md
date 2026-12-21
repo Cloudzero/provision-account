@@ -65,12 +65,7 @@ Before removing: confirm no CloudZero service path depends on it. Removals shoul
 | Documentation | `master_payer.json` and `resource_owner.json` have the same Sids, `Effect` and `Action` as the CloudFormation templates. |
 | Self-inspection | `CZTier2SelfInspectionPolicies*` is scoped to exactly the attached managed policies, in both CloudFormation and Terraform. |
 
-Two statements build their `Resource` differently by design, so the check compares only their `Effect` and `Action`:
-
-- `CZTier0BillingBucket*`: see the next section.
-- `CZTier2SelfInspection*`: CloudFormation uses `arn:aws:iam::*:role/cloudzero/*`; Terraform uses the current account ID and `var.role_path`. Both resolve to the CloudZero role in the same account.
-
-The deprecated Terraform modules `cloudzero-payer` and `cloudzero-resource` are not checked.
+One statement builds its `Resource` differently by design, so the check compares only its `Effect` and `Action`: `CZTier0BillingBucket*` (see the next section).
 
 ## CUR bucket Sid expansion at deploy time
 

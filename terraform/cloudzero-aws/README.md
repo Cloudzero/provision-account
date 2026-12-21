@@ -1,6 +1,6 @@
 # CloudZero AWS Account Connection — Terraform Module
 
-Connects an AWS account to CloudZero by creating the cross-account IAM role and (optionally) a Cost and Usage Report. This is a unified module that replaces the separate `cloudzero-payer` and `cloudzero-resource` modules.
+Connects an AWS account to CloudZero by creating the cross-account IAM role and (optionally) a Cost and Usage Report. It supports both management (payer) and member accounts, and gives the role the same permissions as the CloudFormation templates. It replaces the `cloudzero-payer` and `cloudzero-resource` modules, which were removed in release 1.0.102 (see [Migration](#migration-from-the-removed-modules)).
 
 ## Usage
 
@@ -117,40 +117,58 @@ See `variables.tf` for the full list of CUR configuration variables.
 | `cur_bucket_arn` | CUR bucket ARN (null if not created by this module) |
 | `cur_report_name` | CUR report name (null if not created by this module) |
 
-## Migration from Old Modules
+## Migration from the Removed Modules
 
-> **Breaking change:** The IAM role path defaults to `/cloudzero/` (previously `/`). Because IAM role path is immutable, `terraform apply` will destroy and recreate the role. Plan a re-provisioning window.
+The `cloudzero-payer` and `cloudzero-resource` modules were removed in release 1.0.102. The last release that has them is [1.0.101](https://github.com/Cloudzero/provision-account/tree/1.0.101/terraform). A configuration that still uses them can pin `?ref=1.0.101` until it migrates, but that release does not get new permissions.
 
-### From `cloudzero-payer`
+### 1. Change the module block
+
+From `cloudzero-payer`:
 
 ```hcl
 # Old
 module "cloudzero" {
-  source                = "../cloudzero-payer"
+  source                = "git::https://github.com/Cloudzero/provision-account.git//terraform/cloudzero-payer"
   cloudzero_external_id = "your-id"
   AWS_CUR_bucket        = "your-bucket"
 }
 
 # New
 module "cloudzero" {
-  source          = "../cloudzero-aws"
+  source          = "git::https://github.com/Cloudzero/provision-account.git//terraform/cloudzero-aws"
   external_id     = "your-id"
   cur_bucket_name = "your-bucket"
 }
 ```
 
-### From `cloudzero-resource`
+From `cloudzero-resource`:
 
 ```hcl
 # Old
 module "cloudzero" {
-  source                = "../cloudzero-resource"
+  source                = "git::https://github.com/Cloudzero/provision-account.git//terraform/cloudzero-resource"
   cloudzero_external_id = "your-id"
 }
 
 # New
 module "cloudzero" {
-  source      = "../cloudzero-aws"
+  source      = "git::https://github.com/Cloudzero/provision-account.git//terraform/cloudzero-aws"
   external_id = "your-id"
 }
 ```
+
+### 2. Move the existing resources in the Terraform state
+
+Three resources have different addresses in `cloudzero-aws`. Move them in the state **before** you run `terraform apply`. If you do not, Terraform deletes and creates objects that have the same names in AWS, in no fixed order, and the role can lose its inline policy or managed policies. Replace `module.cloudzero` with the name of your module block:
+
+```bash
+terraform state mv 'module.cloudzero.aws_iam_role_policy.CloudZero' 'module.cloudzero.aws_iam_role_policy.cloudzero'
+terraform state mv 'module.cloudzero.aws_iam_role_policy_attachment.compute_optimizer_access' 'module.cloudzero.aws_iam_role_policy_attachment.compute_optimizer'
+terraform state mv 'module.cloudzero.aws_iam_role_policy_attachment.view_only_access' 'module.cloudzero.aws_iam_role_policy_attachment.view_only'
+```
+
+Then run `terraform plan`. Expect an in-place update of the inline policy and two new attachments (`AWSBillingReadOnlyAccess`, `CloudWatchReadOnlyAccess`), which the removed modules did not attach. The plan must not replace `aws_iam_role.cloudzero`.
+
+### 3. Check the role path
+
+The role name (`cloudzero-access`) and the inline policy name (`cloudzero-access-policy`) do not change. The role path is `/cloudzero/` in `cloudzero-aws`, and in the removed modules from release 1.0.92. If you last applied a removed module **before 1.0.92**, your role has the path `/`. An IAM role path is immutable, so Terraform replaces the role and its ARN changes. After `terraform apply`, enter the new role ARN (output `role_arn`) at **Organization > Onboard Accounts > Manual** in CloudZero.

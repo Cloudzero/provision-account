@@ -115,8 +115,9 @@ This repository provides two deployment methods:
    - Creates IAM roles and policies automatically
    - Supports nested stacks for different account types
 
-2. **Terraform Modules**: Located in `terraform/` directory
+2. **Terraform Module**: `terraform/cloudzero-aws`
    - Infrastructure-as-code deployment
+   - Gives the role the same permissions as the CloudFormation templates (checked in CI)
    - Version-controlled IAM configuration
    - Suitable for organizations using Terraform
 

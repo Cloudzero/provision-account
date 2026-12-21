@@ -3,11 +3,9 @@
 # Licensed under the BSD-style license. See LICENSE file in the project root for full license information.
 """Parity checks between the IAM permissions that each provisioning method grants.
 
-CloudFormation (``services/account_type``) and the current Terraform module (``terraform/cloudzero-aws``)
+CloudFormation (``services/account_type``) and the Terraform module (``terraform/cloudzero-aws``)
 must give the CloudZero role the same permissions. ``policies/*.json`` documents the CloudFormation
 policies and must agree with them too.
-
-The deprecated Terraform modules ``cloudzero-payer`` and ``cloudzero-resource`` are not checked.
 """
 import json
 from pathlib import Path
@@ -26,11 +24,8 @@ SELF_INSPECTION_POLICIES_SID = "CZTier2SelfInspectionPolicies20260420"
 # Statements whose Resource is built differently by design. Their Sid, Effect and Action must still match.
 #   CZTier0BillingBucket: CloudFormation gets every CUR bucket ARN from the discovery Lambda;
 #     Terraform uses the one bucket from `cur_bucket_name` / `create_cur`.
-#   CZTier2SelfInspection: CloudFormation uses `arn:aws:iam::*:role/cloudzero/*`; Terraform uses
-#     the current account ID and `var.role_path`. Both resolve to the CloudZero role in this account.
 RESOURCE_SCOPE_EXCEPTIONS = {
     "CZTier0BillingBucket20260420",
-    "CZTier2SelfInspection20260420",
 }
 
 ACCOUNT_TYPES = {
